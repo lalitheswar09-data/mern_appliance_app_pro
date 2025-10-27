@@ -1,0 +1,11 @@
+import React, {useEffect, useState} from "react";
+import API from "../api";
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { Bar, Line } from 'react-chartjs-2';
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
+export default function Analytics(){ const [data,setData]=useState({summary:{},timeseries:[],rows:[]}); const [filters,setFilters]=useState({start_date:"",end_date:"",make:"",type:""});
+  async function load(){ const q = new URLSearchParams(filters).toString(); const res = await API.get('/analytics?'+q); setData(res.data); }
+  useEffect(()=>{ load(); },[]);
+  const times = data.timeseries || []; const lineData = { labels: times.map(t=>t.purchase_date_parsed), datasets: [{ label: "Total Cost", data: times.map(t=>t.total_cost), tension:0.3 }] };
+  const makes = Object.keys(data.summary.by_make || {}); const barData = { labels: makes, datasets: [{ label: "Count by Make", data: makes.map(m=>data.summary.by_make[m] || 0) }] };
+  return (<div className="card"><h2>Analytics</h2><div className="filter-row"><input type="date" placeholder="start date" value={filters.start_date} onChange={e=>setFilters({...filters,start_date:e.target.value})} /><input type="date" placeholder="end date" value={filters.end_date} onChange={e=>setFilters({...filters,end_date:e.target.value})} /><input placeholder="make" value={filters.make} onChange={e=>setFilters({...filters,make:e.target.value})} /><input placeholder="type" value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})} /><button className="button" onClick={load}>Apply</button></div><div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12}}><div className="card"><h4>Cost over time</h4><Line data={lineData} /></div><div className="card"><h4>Count by Make</h4><Bar data={barData} /></div></div><div style={{marginTop:12}} className="card"><h4>Summary</h4><div>Total items: {data.summary.total_items || 0}</div><div>Total cost: {data.summary.total_cost || 0}</div></div></div>); }
